@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoTrazo — Liquid Glass Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#0a1628;--g2:#0d2b1a;--g3:#1a3a2a;
+  --verde:#52b788;--verde2:#74c69d;--verde3:#40916c;
+  --crema:#fdf6ec;--text:#e8f5e9;--text2:rgba(232,245,233,.65);
+  --glass-bg:rgba(255,255,255,.07);
+  --glass-border:rgba(255,255,255,.18);
+  --glass-shine:rgba(255,255,255,.35);
+  --glass-shadow:rgba(0,0,0,.35);
+  --blur:24px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--g1);color:var(--text);line-height:1.7;overflow-x:hidden;min-height:100vh;}
+
+/* ── BG SCENE ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── NOISE OVERLAY ── */
+body::before{content:'';position:fixed;inset:0;z-index:1;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;}
+
+/* ── CURSOR ── */
+.cursor{display:none;}
+.cursor-ring{display:none;}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:radial-gradient(ellipse at 30% 40%,#0d2b1a,#0a1628 70%);transition:opacity .8s,visibility .8s;}
+#loader.out{opacity:0;visibility:hidden;}
+.ld-glass{width:120px;height:120px;border-radius:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(30px);display:flex;align-items:center;justify-content:center;font-size:52px;position:relative;overflow:hidden;box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 20px 60px rgba(0,0,0,.4);}
+.ld-glass::before{content:'';position:absolute;top:-30%;left:-30%;width:80px;height:80px;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 70%);border-radius:50%;}
+.ld-glass::after{content:'';position:absolute;bottom:0;left:0;right:0;height:50%;background:linear-gradient(to top,rgba(255,255,255,.06),transparent);border-radius:0 0 30px 30px;}
+.ld-plant{animation:ldSpin 2s ease-in-out infinite alternate;}
+@keyframes ldSpin{0%{transform:scale(.9) rotate(-8deg);}100%{transform:scale(1.1) rotate(8deg);}}
+.ld-bar{width:200px;height:2px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;}
+.ld-fill{height:100%;background:linear-gradient(90deg,var(--verde),#fff);border-radius:2px;width:0%;transition:width .04s;}
+.ld-text{font-family:'Playfair Display',serif;color:rgba(255,255,255,.8);font-size:18px;letter-spacing:2px;}
+
+/* ── LIQUID GLASS BASE ── */
+.glass{
+  background:var(--glass-bg);
+  backdrop-filter:blur(var(--blur)) saturate(180%);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-top-color:rgba(255,255,255,.3);
+  border-left-color:rgba(255,255,255,.25);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.25),
+    inset 0 -1px 1px rgba(0,0,0,.15),
+    0 8px 32px rgba(0,0,0,.3),
+    0 2px 8px rgba(0,0,0,.2);
+  position:relative;
+  overflow:hidden;
+}
+.glass::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.02) 100%);
+  pointer-events:none;border-radius:inherit;
+}
+.glass::after{
+  content:'';position:absolute;
+  top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);
+  pointer-events:none;
+  animation:glassShine 3s ease-in-out infinite;
+}
+@keyframes glassShine{0%,100%{left:-60%;opacity:0;}40%{opacity:1;}50%{left:120%;opacity:0;}}\n@keyframes glassShimmer{0%,100%{opacity:.8;}50%{opacity:1.2;}}
+
+/* Variantes de glass */
+.glass-strong{
+  background:rgba(255,255,255,.12);
+  backdrop-filter:blur(40px) saturate(200%);
+  -webkit-backdrop-filter:blur(40px) saturate(200%);
+  border:1px solid rgba(255,255,255,.22);
+  border-top-color:rgba(255,255,255,.4);
+  box-shadow:
+    inset 0 2px 2px rgba(255,255,255,.3),
+    inset 0 -1px 1px rgba(0,0,0,.2),
+    0 16px 48px rgba(0,0,0,.4),
+    0 0 0 .5px rgba(255,255,255,.1);
+}
+.glass-card{
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    0 4px 24px rgba(0,0,0,.25),
+    0 1px 4px rgba(0,0,0,.15);
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+  animation:glassFloat 4s ease-in-out infinite;
+}
+.glass-card::before{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.09),transparent);pointer-events:none;}
+.glass-pill{
+  background:rgba(255,255,255,.1);
+  backdrop-filter:blur(16px) saturate(150%);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+  border:1px solid rgba(255,255,255,.2);
+  border-top-color:rgba(255,255,255,.38);
+  box-shadow:inset 0 1px rgba(255,255,255,.3),0 2px 12px rgba(0,0,0,.2);
+}
+
+/* Ripple efecto liquid */
+.liquid-ripple{position:relative;overflow:hidden;}
+.liquid-ripple .ripple-el{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.3),transparent 70%);transform:scale(0);animation:rippleOut .8s cubic-bezier(.22,1,.36,1) forwards;pointer-events:none;}
+@keyframes rippleOut{to{transform:scale(4);opacity:0;}}
+
+/* Animaciones mejoradas para liquid glass */
+@keyframes glassFloat{0%,100%{transform:translateY(0) scale(1);opacity:1;}50%{transform:translateY(-6px) scale(1.01);opacity:1;}}
+@keyframes glassPulse{0%,100%{transform:scale(1);opacity:.6;}50%{transform:scale(1.15);opacity:1;}}
+@keyframes glassGlow{0%,100%{filter:drop-shadow(0 0 10px rgba(82,183,136,0));}50%{filter:drop-shadow(0 0 20px rgba(82,183,136,.3));}}
+@keyframes glassWave{0%{transform:translateY(0) translateX(0);}25%{transform:translateY(-3px) translateX(2px);}50%{transform:translateY(0) translateX(0);}75%{transform:translateY(3px) translateX(-2px);}100%{transform:translateY(0) translateX(0);}}
+@keyframes glassShimmer{0%,100%{opacity:.8;}50%{opacity:1.2;}}
+@keyframes liquidBreathe{0%,100%{transform:scale(1);}50%{transform:scale(1.02);}}
+header{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  padding:0 2.5rem;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,22,40,.4);
+  backdrop-filter:blur(40px) saturate(200%);
+  -webkit-backdrop-filter:blur(40px) saturate(200%);
+  border-bottom:1px solid rgba(255,255,255,.1);
+  box-shadow:0 1px 0 rgba(255,255,255,.08),0 4px 24px rgba(0,0,0,.3);
+  transition:all .4s;
+}
+header.compact{height:54px;background:rgba(10,22,40,.65);}
+.logo-area{display:flex;align-items:center;gap:12px;cursor:pointer;}
+.logo-glass{
+  width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:linear-gradient(135deg,rgba(82,183,136,.3),rgba(64,145,108,.15));
+  border:1px solid rgba(82,183,136,.4);
+  border-top-color:rgba(255,255,255,.3);
+  box-shadow:inset 0 1px rgba(255,255,255,.25),0 4px 16px rgba(0,0,0,.3);
+  backdrop-filter:blur(10px);
+  transition:transform .3s;
+}
+.logo-glass:hover{transform:rotate(-8deg) scale(1.1);}
+.logo-text h1{font-family:'Playfair Display',serif;font-size:19px;color:#fff;font-weight:700;}
+.logo-text span{font-size:10px;color:rgba(82,183,136,.9);letter-spacing:.5px;display:block;margin-top:-2px;}
+nav{display:flex;gap:2px;}
+nav a{
+  color:rgba(255,255,255,.65);text-decoration:none;font-size:13px;font-weight:500;
+  padding:7px 14px;border-radius:20px;transition:all .25s;position:relative;
+}
+nav a:hover,nav a.active{
+  color:#fff;
+  background:rgba(255,255,255,.1);
+  backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 2px 8px rgba(0,0,0,.2);
+}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:5px;}
+.hamburger span{display:block;width:22px;height:1.5px;background:#fff;border-radius:2px;transition:all .3s;}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);}
+.mobile-nav{
+  position:fixed;top:64px;left:0;right:0;z-index:199;
+  padding:1rem 1.5rem;
+  background:rgba(10,22,40,.7);
+  backdrop-filter:blur(40px) saturate(200%);
+  -webkit-backdrop-filter:blur(40px) saturate(200%);
+  border-bottom:1px solid rgba(255,255,255,.08);
+  transform:translateY(-110%);transition:transform .35s cubic-bezier(.22,1,.36,1);
+  display:flex;flex-direction:column;gap:4px;
+}
+.mobile-nav.open{transform:translateY(0);}
+.mobile-nav a{color:rgba(255,255,255,.8);text-decoration:none;font-size:15px;padding:11px 14px;border-radius:12px;border-bottom:1px solid rgba(255,255,255,.04);}
+.mobile-nav a:hover{background:rgba(255,255,255,.08);}
+
+/* ── HERO ── */
+.hero{min-height:100vh;padding:9rem 2.5rem 5rem;display:flex;align-items:center;position:relative;overflow:hidden;}
+.hero-orbs{position:absolute;inset:0;pointer-events:none;}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:orbFloat var(--dur,8s) ease-in-out infinite alternate;}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(82,183,136,.22),transparent 70%);top:-150px;right:-150px;--dur:9s;}
+.orb2{width:400px;height:400px;background:radial-gradient(circle,rgba(116,198,157,.15),transparent 70%);bottom:-100px;left:-100px;--dur:12s;}
+.orb3{width:250px;height:250px;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);top:40%;right:20%;--dur:7s;}
+@keyframes orbFloat{0%{transform:translate(0,0) scale(1);}100%{transform:translate(30px,20px) scale(1.08);}}
+.hero-content{max-width:1100px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;position:relative;z-index:2;}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:rgba(255,255,255,.8);margin-bottom:1.6rem;
+  padding:7px 16px;border-radius:20px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.15);
+  border-top-color:rgba(255,255,255,.3);
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px rgba(255,255,255,.2);
+}
+.hero-tag .dot{width:6px;height:6px;background:var(--verde);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(82,183,136,.5);}50%{box-shadow:0 0 0 5px rgba(82,183,136,0);}}
+.hero-h{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,4.5vw,3.8rem);color:#fff;font-weight:900;line-height:1.06;margin-bottom:1.4rem;}
+.hero-h em{font-style:italic;color:var(--verde);display:inline-block;}
+.hero-p{font-size:16px;color:rgba(255,255,255,.7);max-width:420px;margin-bottom:2.2rem;line-height:1.9;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;}
+.btn-glass{
+  padding:13px 28px;border-radius:30px;font-weight:600;font-size:14px;
+  text-decoration:none;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;
+  display:inline-flex;align-items:center;gap:8px;
+  transition:all .3s cubic-bezier(.22,1,.36,1);
+  background:rgba(82,183,136,.25);
+  border:1px solid rgba(82,183,136,.5);
+  border-top-color:rgba(255,255,255,.35);
+  color:#fff;
+  backdrop-filter:blur(20px);
+  box-shadow:inset 0 1px rgba(255,255,255,.3),0 4px 20px rgba(82,183,136,.2),0 1px 4px rgba(0,0,0,.3);
+}
+.btn-glass:hover{transform:translateY(-3px) scale(1.02);background:rgba(82,183,136,.4);box-shadow:inset 0 1px rgba(255,255,255,.4),0 8px 32px rgba(82,183,136,.35),0 2px 8px rgba(0,0,0,.3);}
+.btn-glass-secondary{
+  padding:13px 28px;border-radius:30px;font-weight:500;font-size:14px;
+  text-decoration:none;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;
+  display:inline-flex;align-items:center;gap:8px;
+  transition:all .3s;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.15);
+  border-top-color:rgba(255,255,255,.3);
+  color:rgba(255,255,255,.8);
+  backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 2px 12px rgba(0,0,0,.2);
+}
+.btn-glass-secondary:hover{transform:translateY(-3px);background:rgba(255,255,255,.12);color:#fff;}
+.hero-right{display:flex;flex-direction:column;gap:14px;}
+.stat-glass{
+  padding:18px 22px;border-radius:20px;
+  display:flex;align-items:center;gap:16px;
+  background:rgba(255,255,255,.07);
+  backdrop-filter:blur(30px) saturate(180%);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.28);
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 4px 24px rgba(0,0,0,.25);
+  transform:translateX(50px);opacity:0;
+  transition:all .7s cubic-bezier(.22,1,.36,1);
+  position:relative;overflow:hidden;
+}
+.stat-glass::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;}
+.stat-glass.in{transform:translateX(0);opacity:1;}
+.stat-glass:hover{background:rgba(255,255,255,.11);transform:translateX(0) translateY(-3px) !important;box-shadow:inset 0 1px rgba(255,255,255,.25),0 8px 32px rgba(0,0,0,.3);}
+.sico{font-size:28px;}
+.sstrong{display:block;font-size:17px;font-weight:700;color:#fff;}
+.ssub{font-size:12.5px;color:rgba(255,255,255,.55);}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.3);font-size:10px;letter-spacing:2px;text-transform:uppercase;animation:bounce 2.5s ease-in-out infinite;}
+.scroll-hint .sh-line{width:1px;height:40px;background:linear-gradient(to bottom,rgba(255,255,255,.4),transparent);}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(10px);}}
+.typing-cur{display:inline-block;width:3px;height:.82em;background:var(--verde);vertical-align:middle;margin-left:2px;animation:blink .7s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* ── STATS BAR ── */
+.stats-bar{padding:2.5rem;position:relative;z-index:2;}
+.stats-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.stat-item-glass{
+  text-align:center;padding:1.8rem 1rem;border-radius:20px;
+  background:rgba(255,255,255,.06);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  border:1px solid rgba(255,255,255,.12);
+  border-top-color:rgba(255,255,255,.25);
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 4px 20px rgba(0,0,0,.2);
+  position:relative;overflow:hidden;
+  transition:all .35s;
+  animation:glassGlow 3.5s ease-in-out infinite;
+}
+.stat-item-glass::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent);pointer-events:none;}
+.stat-item-glass:hover{transform:translateY(-4px);background:rgba(255,255,255,.1);box-shadow:inset 0 1px rgba(255,255,255,.22),0 10px 40px rgba(0,0,0,.3);}
+.stat-n{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:900;color:var(--verde);}
+.stat-u{font-size:.9rem;color:rgba(82,183,136,.8);font-weight:600;}
+.stat-l{font-size:12.5px;color:rgba(255,255,255,.5);margin-top:5px;}
+
+/* ── REVEAL ── */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1);}
+.reveal-l{opacity:0;transform:translateX(-45px);transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1);}
+.reveal-r{opacity:0;transform:translateX(45px);transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1);}
+.reveal.in,.reveal-l.in,.reveal-r.in{opacity:1;transform:none;}
+.d1{transition-delay:.1s!important;}.d2{transition-delay:.2s!important;}.d3{transition-delay:.3s!important;}.d4{transition-delay:.4s!important;}.d5{transition-delay:.5s!important;}
+
+/* ── SECTION BASE ── */
+section{padding:5.5rem 2.5rem;position:relative;z-index:2;}
+.container{max-width:1100px;margin:0 auto;}
+.s-label{font-size:10.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--verde);margin-bottom:.7rem;}
+.s-title{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,3.2vw,2.7rem);font-weight:800;color:#fff;line-height:1.15;margin-bottom:1rem;}
+.s-desc{font-size:15.5px;color:rgba(255,255,255,.6);max-width:540px;line-height:1.85;}
+
+/* ── NOSOTROS ── */
+.nos-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;margin-top:3rem;}
+.historia-glass{
+  padding:1.8rem 2rem;border-radius:18px;margin-top:1.5rem;
+  font-size:15px;color:rgba(255,255,255,.8);line-height:1.9;
+  background:rgba(82,183,136,.08);
+  border:1px solid rgba(82,183,136,.2);
+  border-top-color:rgba(255,255,255,.15);
+  border-left:3px solid rgba(82,183,136,.5);
+  backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 4px 20px rgba(0,0,0,.15);
+  position:relative;overflow:hidden;
+}
+.historia-glass::before{content:'❝';position:absolute;top:-14px;right:16px;font-size:90px;color:rgba(82,183,136,.06);font-family:serif;line-height:1;}
+.mv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:1.8rem;}
+.mv-card-g{
+  padding:1.4rem;border-radius:18px;
+  transition:all .35s cubic-bezier(.22,1,.36,1);cursor:default;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.22);
+  backdrop-filter:blur(20px);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 2px 12px rgba(0,0,0,.2);
+  position:relative;overflow:hidden;
+}
+.mv-card-g::before{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent);pointer-events:none;}
+.mv-card-g:hover{transform:translateY(-5px);background:rgba(255,255,255,.09);box-shadow:inset 0 1px rgba(255,255,255,.2),0 8px 32px rgba(0,0,0,.3);}
+.mv-icon{font-size:26px;margin-bottom:10px;}
+.mv-card-g h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--verde);margin-bottom:8px;}
+.mv-card-g p{font-size:13.5px;color:rgba(255,255,255,.6);line-height:1.75;}
+.obj-item{display:flex;gap:14px;align-items:flex-start;padding:14px 10px;border-radius:14px;transition:all .25s;border-bottom:1px solid rgba(255,255,255,.05);}
+.obj-item:hover{background:rgba(255,255,255,.05);padding-left:16px;}
+.obj-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(82,183,136,.15);border:1px solid rgba(82,183,136,.3);transition:transform .3s;}
+.obj-item:hover .obj-dot{transform:scale(1.12);}
+.obj-item strong{display:block;font-size:14px;font-weight:600;color:rgba(255,255,255,.9);}
+.obj-item p{font-size:13px;color:rgba(255,255,255,.5);margin-top:3px;}
+.badge-glass{
+  padding:2rem;border-radius:24px;text-align:center;margin-top:1.6rem;
+  background:linear-gradient(135deg,rgba(82,183,136,.18),rgba(64,145,108,.1));
+  border:1px solid rgba(82,183,136,.3);
+  border-top-color:rgba(255,255,255,.2);
+  backdrop-filter:blur(30px);
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 8px 32px rgba(0,0,0,.25);
+  position:relative;overflow:hidden;
+}
+.badge-glass::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent);pointer-events:none;}
+.badge-emoji{font-size:48px;display:block;margin-bottom:14px;animation:floatY 3s ease-in-out infinite;}
+@keyframes floatY{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+.badge-glass p{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#fff;line-height:1.5;}
+.badge-glass small{font-size:11.5px;color:rgba(255,255,255,.45);margin-top:8px;display:block;}
+
+/* ── INSUMOS ── */
+.insumos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:3rem;}
+.insumo-g{
+  padding:2rem 1.6rem;border-radius:22px;text-align:center;
+  transition:all .4s cubic-bezier(.22,1,.36,1);cursor:default;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.22);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 4px 20px rgba(0,0,0,.2);
+  position:relative;overflow:hidden;
+animation:liquidBreathe 4s ease-in-out infinite;
+}
+.insumo-g::before{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;}
+.insumo-g::after{content:'';position:absolute;top:-40%;left:-40%;width:80%;height:80%;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);border-radius:50%;transition:all .5s;animation:glassPulse 4s ease-in-out infinite;}
+.insumo-g:hover{transform:translateY(-8px) scale(1.02);background:rgba(255,255,255,.09);box-shadow:inset 0 1px rgba(255,255,255,.22),0 16px 50px rgba(0,0,0,.35);}
+.insumo-g:hover::after{top:-20%;left:-20%;}
+.insumo-emoji{font-size:42px;margin-bottom:14px;display:block;transition:transform .35s;}
+.insumo-g:hover .insumo-emoji{transform:scale(1.2) rotate(-5deg);}
+.insumo-g h4{font-size:15px;font-weight:600;color:rgba(255,255,255,.9);margin-bottom:8px;position:relative;}
+.insumo-g p{font-size:13.5px;color:rgba(255,255,255,.5);line-height:1.75;position:relative;}
+
+/* ── PRODUCTOS ── */
+.productos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:3rem;}
+.prod-g{
+  border-radius:24px;overflow:hidden;
+  transition:all .4s cubic-bezier(.22,1,.36,1);
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  border-top-color:rgba(255,255,255,.24);
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 4px 24px rgba(0,0,0,.25);
+  position:relative;
+  animation:glassFloat 5s ease-in-out infinite;
+}
+.prod-g::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;z-index:1;}
+.prod-g:hover{transform:translateY(-10px) scale(1.01);box-shadow:inset 0 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.4);}
+.prod-img-g{height:170px;display:flex;align-items:center;justify-content:center;font-size:58px;position:relative;overflow:hidden;transition:font-size .3s;}
+.prod-g:hover .prod-img-g{font-size:70px;}
+.prod-badge-g{
+  position:absolute;top:12px;right:12px;z-index:2;
+  font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;
+  background:rgba(10,22,40,.6);
+  border:1px solid rgba(255,255,255,.18);
+  border-top-color:rgba(255,255,255,.32);
+  backdrop-filter:blur(12px);
+  color:#fff;
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 2px 10px rgba(0,0,0,.3);
+  transition:transform .3s;
+}
+.prod-g:hover .prod-badge-g{transform:scale(1.06);}
+.prod-body-g{padding:1.4rem;position:relative;z-index:1;}
+.prod-body-g h3{font-size:15.5px;font-weight:700;color:rgba(255,255,255,.92);margin-bottom:8px;}
+.prod-body-g p{font-size:13px;color:rgba(255,255,255,.5);line-height:1.75;margin-bottom:12px;}
+.prod-semilla{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(82,183,136,.85);font-weight:600;font-style:italic;}
+.prod-add{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  margin-top:14px;width:100%;padding:11px;border-radius:14px;
+  font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  transition:all .3s;border:none;
+  background:rgba(82,183,136,.15);
+  border:1px solid rgba(82,183,136,.3);
+  border-top-color:rgba(255,255,255,.2);
+  color:rgba(255,255,255,.85);
+  backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 2px 10px rgba(0,0,0,.15);
+}
+.prod-add:hover{background:rgba(82,183,136,.3);color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.2),0 4px 20px rgba(82,183,136,.25);}
+.prod-add.added{background:rgba(82,183,136,.35);color:#fff;}
+
+/* ── CARRITO FAB ── */
+#carrito-fab{
+  position:fixed;bottom:2rem;right:2rem;z-index:300;
+  width:58px;height:58px;border-radius:18px;border:none;cursor:pointer;
+  font-size:22px;
+  background:rgba(82,183,136,.2);
+  border:1px solid rgba(82,183,136,.4);
+  border-top-color:rgba(255,255,255,.3);
+  backdrop-filter:blur(30px) saturate(200%);
+  -webkit-backdrop-filter:blur(30px) saturate(200%);
+  box-shadow:inset 0 1px rgba(255,255,255,.25),0 8px 32px rgba(0,0,0,.35),0 0 0 .5px rgba(82,183,136,.2);
+  transition:all .3s;
+}
+#carrito-fab:hover{transform:scale(1.08);background:rgba(82,183,136,.3);box-shadow:inset 0 1px rgba(255,255,255,.3),0 12px 40px rgba(0,0,0,.4);}
+.cb{position:absolute;top:-5px;right:-5px;background:var(--verde);color:#000;font-size:10px;font-weight:800;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0);transition:all .3s;border:1.5px solid rgba(10,22,40,.8);}
+.cb.show{opacity:1;transform:scale(1);}
+#carrito-panel{
+  position:fixed;bottom:5.5rem;right:2rem;z-index:299;width:300px;
+  padding:1.5rem;border-radius:22px;
+  background:rgba(10,22,40,.65);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.26);
+  backdrop-filter:blur(50px) saturate(200%);
+  -webkit-backdrop-filter:blur(50px) saturate(200%);
+  box-shadow:inset 0 1px rgba(255,255,255,.15),0 24px 60px rgba(0,0,0,.5);
+  transform:translateY(16px) scale(.96);opacity:0;pointer-events:none;
+  transition:all .35s cubic-bezier(.22,1,.36,1);
+  max-height:380px;overflow-y:auto;
+}
+#carrito-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;border-radius:22px;}
+#carrito-panel.open{transform:none;opacity:1;pointer-events:all;}
+.ct{font-size:13px;font-weight:700;color:#fff;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);}
+.ci{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:rgba(255,255,255,.75);}
+.ci:last-of-type{border-bottom:none;}
+.crm{background:none;border:none;color:rgba(255,100,100,.7);cursor:pointer;font-size:15px;padding:2px 6px;transition:color .2s;}
+.crm:hover{color:#ff6b6b;}
+.ctotal{font-weight:700;color:#fff;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-size:15px;display:flex;justify-content:space-between;}
+.ccomprar{width:100%;margin-top:10px;padding:11px;border-radius:14px;border:none;font-size:13.5px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .25s;background:rgba(82,183,136,.25);border:1px solid rgba(82,183,136,.4);border-top-color:rgba(255,255,255,.25);color:#fff;backdrop-filter:blur(10px);box-shadow:inset 0 1px rgba(255,255,255,.15);}
+.ccomprar:hover{background:rgba(82,183,136,.4);}
+
+/* ── CATÁLOGO ── */
+.tabla-wrap-g{
+  border-radius:22px;overflow:hidden;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.22);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 8px 40px rgba(0,0,0,.3);
+  animation:glassGlow 4.5s ease-in-out infinite;
+}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:rgba(255,255,255,.07);}
+thead th{text-align:left;padding:15px 20px;font-size:10.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(82,183,136,.85);}
+tbody tr{border-top:1px solid rgba(255,255,255,.05);transition:background .2s;}
+tbody tr:hover{background:rgba(255,255,255,.04);}
+tbody td{padding:14px 20px;font-size:14px;color:rgba(255,255,255,.75);}
+tbody td strong{color:#fff;}
+.ptag{
+  font-weight:700;font-size:12.5px;padding:5px 13px;border-radius:20px;display:inline-block;
+  background:rgba(82,183,136,.18);
+  border:1px solid rgba(82,183,136,.35);
+  border-top-color:rgba(255,255,255,.2);
+  color:var(--verde2);
+  backdrop-filter:blur(8px);
+  box-shadow:inset 0 1px rgba(255,255,255,.1);
+  transition:transform .2s;
+}
+tbody tr:hover .ptag{transform:scale(1.05);}
+.filtros-g{display:flex;gap:10px;margin-bottom:1.8rem;flex-wrap:wrap;}
+.fb{
+  padding:7px 18px;border-radius:20px;font-size:13px;cursor:pointer;
+  transition:all .25s;font-family:'DM Sans',sans-serif;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  border-top-color:rgba(255,255,255,.22);
+  color:rgba(255,255,255,.6);
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px rgba(255,255,255,.08);
+}
+.fb:hover,.fb.active{background:rgba(82,183,136,.2);border-color:rgba(82,183,136,.4);color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.15),0 2px 12px rgba(82,183,136,.2);}
+
+/* ── PROMOCIONES ── */
+.promo-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:3rem;}
+.promo-g{
+  padding:2.2rem;border-radius:24px;
+  transition:all .35s cubic-bezier(.22,1,.36,1);
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.26);
+  backdrop-filter:blur(30px) saturate(180%);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  box-shadow:inset 0 1px rgba(255,255,255,.18),0 8px 32px rgba(0,0,0,.25);
+  position:relative;overflow:hidden;
+  animation:glassFloat 4.5s ease-in-out infinite;
+}
+.promo-g::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;}
+.promo-glow{position:absolute;right:-60px;top:-60px;width:180px;height:180px;background:radial-gradient(circle,rgba(82,183,136,.12),transparent 70%);transition:all .5s;}
+.promo-g:hover{transform:translateY(-6px);box-shadow:inset 0 1px rgba(255,255,255,.22),0 20px 60px rgba(0,0,0,.4);}
+.promo-g:hover .promo-glow{right:-20px;top:-20px;width:240px;height:240px;}
+.promo-icon{font-size:36px;margin-bottom:14px;}
+.promo-g h3{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:#fff;margin-bottom:10px;}
+.promo-g p{font-size:14px;color:rgba(255,255,255,.6);line-height:1.75;margin-bottom:16px;}
+.promo-hl{
+  display:inline-block;padding:10px 16px;border-radius:12px;
+  font-size:14px;font-weight:700;color:#fff;
+  background:rgba(82,183,136,.15);
+  border:1px solid rgba(82,183,136,.3);
+  border-top-color:rgba(255,255,255,.18);
+  backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px rgba(255,255,255,.12);
+}
+.countdown{display:flex;gap:10px;margin-top:16px;}
+.cd-box{
+  min-width:56px;padding:10px 14px;text-align:center;border-radius:14px;
+  background:rgba(10,22,40,.5);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.2);
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px rgba(255,255,255,.1);
+}
+.cd-n{font-size:22px;font-weight:800;display:block;font-family:'Playfair Display',serif;color:#fff;}
+.cd-l{font-size:9px;opacity:.5;text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── GALERÍA ── */
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:3rem;}
+.gal-item{
+  border-radius:20px;aspect-ratio:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:all .4s cubic-bezier(.22,1,.36,1);
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.22);
+  backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 4px 20px rgba(0,0,0,.2);
+}
+.gal-item::before{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;}
+.gal-item::after{content:'🔍';position:absolute;inset:0;background:rgba(10,22,40,.65);display:grid;place-items:center;font-size:28px;opacity:0;transition:opacity .3s;backdrop-filter:blur(4px);}
+.gal-item:hover{transform:scale(1.04);box-shadow:inset 0 1px rgba(255,255,255,.2),0 16px 50px rgba(0,0,0,.4);}
+.gal-item:hover::after{opacity:1;}
+.gal-item:first-child{grid-column:1/3;aspect-ratio:2/1;background:linear-gradient(135deg,rgba(82,183,136,.15),rgba(64,145,108,.1));}
+.gal-emoji{font-size:38px;position:relative;z-index:1;}
+.gal-item:first-child .gal-emoji{font-size:52px;}
+.gal-lbl{font-size:13px;font-weight:600;color:rgba(255,255,255,.7);text-align:center;padding:0 10px;position:relative;z-index:1;}
+
+/* ── LIGHTBOX ── */
+#lightbox{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;cursor:zoom-out;backdrop-filter:blur(8px);background:rgba(0,0,0,.6);}
+#lightbox.open{display:flex;}
+.lb-inner{
+  padding:3rem;border-radius:28px;text-align:center;max-width:400px;
+  animation:popIn .35s cubic-bezier(.22,1,.36,1);
+  background:rgba(20,40,30,.7);
+  border:1px solid rgba(255,255,255,.18);
+  border-top-color:rgba(255,255,255,.32);
+  backdrop-filter:blur(50px) saturate(200%);
+  -webkit-backdrop-filter:blur(50px) saturate(200%);
+  box-shadow:inset 0 2px rgba(255,255,255,.2),0 32px 80px rgba(0,0,0,.6);
+  position:relative;overflow:hidden;
+}
+.lb-inner::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent);pointer-events:none;}
+@keyframes popIn{from{transform:scale(.82) translateY(20px);opacity:0;}to{transform:none;opacity:1;}}
+.lb-emoji{font-size:80px;margin-bottom:1rem;}
+.lb-close{position:absolute;top:1.5rem;right:1.5rem;width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;font-size:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);backdrop-filter:blur(10px);transition:all .2s;}
+.lb-close:hover{background:rgba(255,255,255,.18);color:#fff;}
+
+/* ── CONTACTO ── */
+.contacto-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:4rem;align-items:start;margin-top:3rem;}
+.c-dato{display:flex;align-items:flex-start;gap:14px;padding:14px 10px;border-radius:14px;transition:all .25s;border-bottom:1px solid rgba(255,255,255,.05);}
+.c-dato:hover{background:rgba(255,255,255,.04);padding-left:16px;}
+.c-ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:rgba(82,183,136,.12);border:1px solid rgba(82,183,136,.25);transition:transform .3s;}
+.c-dato:hover .c-ico{transform:scale(1.1) rotate(-5deg);}
+.c-text strong{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--verde);margin-bottom:3px;}
+.c-text span{font-size:15px;color:rgba(255,255,255,.75);}
+.cf{
+  padding:2.5rem;border-radius:28px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.28);
+  backdrop-filter:blur(40px) saturate(180%);
+  -webkit-backdrop-filter:blur(40px) saturate(180%);
+  box-shadow:inset 0 2px rgba(255,255,255,.15),0 16px 60px rgba(0,0,0,.3);
+  position:relative;overflow:hidden;
+  animation:glassGlow 4s ease-in-out infinite;
+}
+.cf::before{content:'';position:absolute;top:0;left:0;right:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent);pointer-events:none;}
+.cf-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:1.5rem;position:relative;}
+.fg{margin-bottom:16px;position:relative;}
+.fg label{display:block;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);margin-bottom:7px;text-transform:uppercase;letter-spacing:.8px;}
+.fg input,.fg select,.fg textarea{
+  width:100%;padding:12px 15px;border-radius:14px;
+  font-family:'DM Sans',sans-serif;font-size:14px;color:#fff;outline:none;
+  transition:all .3s;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.18);
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px rgba(255,255,255,.06),inset 0 2px 8px rgba(0,0,0,.1);
+}
+.fg input::placeholder,.fg textarea::placeholder{color:rgba(255,255,255,.25);}
+.fg input:focus,.fg select:focus,.fg textarea:focus{
+  border-color:rgba(82,183,136,.5);
+  background:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 0 3px rgba(82,183,136,.15),0 0 20px rgba(82,183,136,.08);
+}
+.fg select option{background:#0d2b1a;color:#fff;}
+.fg textarea{resize:vertical;min-height:100px;}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.btn-submit{
+  width:100%;padding:14px;border-radius:16px;border:none;
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;
+  transition:all .3s cubic-bezier(.22,1,.36,1);
+  background:rgba(82,183,136,.22);
+  border:1px solid rgba(82,183,136,.45);
+  border-top-color:rgba(255,255,255,.28);
+  color:#fff;
+  backdrop-filter:blur(20px);
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 4px 20px rgba(82,183,136,.15),0 1px 4px rgba(0,0,0,.2);
+  position:relative;overflow:hidden;
+}
+.btn-submit::before{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent);pointer-events:none;}
+.btn-submit:hover{transform:translateY(-2px);background:rgba(82,183,136,.35);box-shadow:inset 0 1px rgba(255,255,255,.25),0 8px 32px rgba(82,183,136,.3);}
+.btn-submit.sending{background:rgba(82,183,136,.18);}
+.btn-submit.sent{background:rgba(82,183,136,.3);}
+.pbar{width:0%;height:2px;background:linear-gradient(90deg,var(--verde),#fff);border-radius:2px;margin-top:8px;transition:width .04s;}
+.smsg{display:none;padding:13px 16px;border-radius:12px;font-size:14px;font-weight:600;margin-top:14px;text-align:center;background:rgba(82,183,136,.12);border:1px solid rgba(82,183,136,.25);color:rgba(255,255,255,.85);backdrop-filter:blur(10px);}
+
+/* ── FOOTER ── */
+footer{padding:3.5rem 2.5rem 2rem;position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.07);}
+.footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:3rem;margin-bottom:2.5rem;}
+.footer-brand h3{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:#fff;margin-bottom:8px;}
+.footer-brand p{font-size:14px;color:rgba(255,255,255,.45);line-height:1.75;}
+.footer-col h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(82,183,136,.8);margin-bottom:14px;}
+.footer-col a,.footer-col p{display:block;color:rgba(255,255,255,.4);text-decoration:none;font-size:14px;margin-bottom:8px;transition:color .2s;}
+.footer-col a:hover{color:rgba(255,255,255,.8);}
+.slinks{display:flex;gap:10px;margin-top:16px;}
+.slink{
+  display:flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;
+  padding:8px 16px;border-radius:20px;transition:all .25s;
+  color:rgba(255,255,255,.6);
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-top-color:rgba(255,255,255,.2);
+  backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px rgba(255,255,255,.08);
+}
+.slink:hover{background:rgba(255,255,255,.1);color:#fff;transform:translateY(-2px);}
+.footer-btm{max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,255,.06);padding-top:1.5rem;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.25);flex-wrap:wrap;gap:8px;}
+.back-top{position:fixed;bottom:6.5rem;right:2.2rem;width:44px;height:44px;border-radius:14px;border:none;cursor:pointer;font-size:16px;opacity:0;transform:translateY(10px);z-index:190;transition:all .3s;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.25);color:rgba(255,255,255,.7);backdrop-filter:blur(16px);box-shadow:inset 0 1px rgba(255,255,255,.12);}
+.back-top.show{opacity:1;transform:none;}
+.back-top:hover{background:rgba(255,255,255,.14);color:#fff;transform:translateY(-3px);}
+.toast-g{
+  position:fixed;top:78px;right:2rem;z-index:600;
+  padding:12px 20px;border-radius:16px;font-size:14px;font-weight:500;
+  display:flex;align-items:center;gap:10px;
+  transform:translateX(140%);transition:transform .4s cubic-bezier(.22,1,.36,1);
+  background:rgba(10,22,40,.75);
+  border:1px solid rgba(255,255,255,.14);
+  border-top-color:rgba(255,255,255,.26);
+  backdrop-filter:blur(40px) saturate(200%);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 8px 32px rgba(0,0,0,.4);
+  color:#fff;
+  border-left:2px solid rgba(82,183,136,.6);
+}
+.toast-g.show{transform:translateX(0);}
+
+@keyframes fadeRowIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@media(max-width:768px){
+  nav{display:none;}.hamburger{display:flex;}
+  .hero-content,.nos-grid,.contacto-grid,.footer-inner{grid-template-columns:1fr;}
+  .promo-grid{grid-template-columns:1fr;}
+  .gal-grid{grid-template-columns:1fr 1fr;}
+  .gal-item:first-child{grid-column:1/3;}
+  .mv-grid{grid-template-columns:1fr;}
+  .stats-inner{grid-template-columns:1fr 1fr;}
+  .fg-row{grid-template-columns:1fr;}
+  .hero-h{font-size:2.3rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-glass"><span class="ld-plant">🌱</span></div>
+  <p class="ld-text">EcoTrazo</p>
+  <div class="ld-bar"><div class="ld-fill" id="ldFill"></div></div>
+</div>
+
+<!-- BG CANVAS -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- TOAST -->
+<div class="toast-g" id="toast">🛒 Producto agregado</div>
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="logo-area" onclick="scrollTo({top:0,behavior:'smooth'})">
+    <div class="logo-glass">🌱</div>
+    <div class="logo-text"><h1>EcoTrazo</h1><span>Escribe el presente, siembra el futuro</span></div>
+  </div>
+  <nav id="nav">
+    <a href="#inicio" class="active">Inicio</a>
+    <a href="#nosotros">Nosotros</a>
+    <a href="#productos">Productos</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#promociones">Promociones</a>
+    <a href="#contacto">Contacto</a>
+  </nav>
+  <div class="hamburger" id="hbg" onclick="toggleNav()"><span></span><span></span><span></span></div>
+</header>
+<div class="mobile-nav" id="mnav">
+  <a href="#inicio" onclick="toggleNav()">Inicio</a>
+  <a href="#nosotros" onclick="toggleNav()">Nosotros</a>
+  <a href="#productos" onclick="toggleNav()">Productos</a>
+  <a href="#catalogo" onclick="toggleNav()">Catálogo</a>
+  <a href="#promociones" onclick="toggleNav()">Promociones</a>
+  <a href="#contacto" onclick="toggleNav()">Contacto</a>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="inicio">
+  <div class="hero-orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+  <div class="hero-content">
+    <div>
+      <div class="hero-tag"><span class="dot"></span>Emprendimiento escolar sostenible 🌿</div>
+      <h2 class="hero-h">Lápices que<br><em><span id="typer">nacen</span><span class="typing-cur"></span></em><br>y vuelven a crecer</h2>
+      <p class="hero-p">Fabricamos lápices artesanales con periódico reciclado y semillas de rápido brote. Cuando terminas de escribir, ¡los siembras y crecen!</p>
+      <div class="hero-btns">
+        <a href="#productos" class="btn-glass liquid-ripple" onclick="addRipple(event,this)">🌱 Ver productos</a>
+        <a href="#nosotros" class="btn-glass-secondary liquid-ripple" onclick="addRipple(event,this)">Conocer más →</a>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="stat-glass" style="transition-delay:.1s"><div class="sico">♻️</div><div><strong class="sstrong">+50 kg de papel</strong><span class="ssub">recuperados y transformados en lápices</span></div></div>
+      <div class="stat-glass" style="transition-delay:.25s"><div class="sico">🌱</div><div><strong class="sstrong">85% germinación</strong><span class="ssub">semillas seleccionadas para Cañete</span></div></div>
+      <div class="stat-glass" style="transition-delay:.4s"><div class="sico">🏫</div><div><strong class="sstrong">100% escolar</strong><span class="ssub">hecho por y para estudiantes de secundaria</span></div></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>scroll</span><div class="sh-line"></div></div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-item-glass reveal"><div class="stat-n"><span class="counter" data-t="50">0</span><span class="stat-u">kg+</span></div><div class="stat-l">Papel reciclado</div></div>
+    <div class="stat-item-glass reveal d1"><div class="stat-n"><span class="counter" data-t="85">0</span><span class="stat-u">%</span></div><div class="stat-l">Tasa de germinación</div></div>
+    <div class="stat-item-glass reveal d2"><div class="stat-n"><span class="counter" data-t="4">0</span><span class="stat-u">+</span></div><div class="stat-l">Productos únicos</div></div>
+    <div class="stat-item-glass reveal d3"><div class="stat-n"><span class="counter" data-t="100">0</span><span class="stat-u">%</span></div><div class="stat-l">Sin tóxicos</div></div>
+  </div>
+</div>
+
+<!-- NOSOTROS -->
+<section id="nosotros">
+  <div class="container">
+    <div class="nos-grid">
+      <div class="reveal-l">
+        <p class="s-label">Quiénes somos</p>
+        <h2 class="s-title">Nuestra historia</h2>
+        <p class="s-desc">EcoTrazo nació al ver la gran cantidad de periódicos desechados en las aulas. Decidimos transformarlos en algo útil, ecológico y lleno de vida.</p>
+        <div class="historia-glass">Mediante pruebas con engrudo casero de harina de trigo e integración de semillas locales, logramos crear un lápiz robusto, duradero y fácil de tajar — que luego se siembra y crece.</div>
+        <div style="margin-top:1.8rem">
+          <div class="obj-item reveal d1"><div class="obj-dot">🌍</div><div><strong>Objetivo Ambiental</strong><p>Recuperar y procesar más de 50 kg de papel periódico del entorno local.</p></div></div>
+          <div class="obj-item reveal d2"><div class="obj-dot">✅</div><div><strong>Objetivo de Calidad</strong><p>Mantener más del 85% de germinación con semillas idóneas para el clima regional.</p></div></div>
+          <div class="obj-item reveal d3"><div class="obj-dot">📚</div><div><strong>Objetivo Educativo</strong><p>Desarrollar habilidades comerciales y de finanzas responsables en el equipo escolar.</p></div></div>
+        </div>
+      </div>
+      <div class="reveal-r">
+        <p class="s-label">Misión & visión</p>
+        <h2 class="s-title" style="font-size:1.65rem">Nuestro propósito</h2>
+        <div class="mv-grid">
+          <div class="mv-card-g"><div class="mv-icon">🎯</div><h4>Misión</h4><p>Fabricar y comercializar útiles escolares biodegradables que promuevan el reciclaje y la agricultura familiar.</p></div>
+          <div class="mv-card-g"><div class="mv-icon">🔭</div><h4>Visión</h4><p>Consolidarnos como el modelo de emprendimiento estudiantil ecológico referente en la provincia de Cañete.</p></div>
+        </div>
+        <div class="badge-glass reveal d2">
+          <span class="badge-emoji">✏️🌱</span>
+          <p>"Escribe el presente,<br>siembra el futuro"</p>
+          <small>— EcoTrazo, Imperial, Cañete, Lima, Perú</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSUMOS -->
+<section id="insumos">
+  <div class="container">
+    <div style="text-align:center">
+      <p class="s-label">Ingredientes naturales</p>
+      <h2 class="s-title" style="margin:0 auto">Producción artesanal y casera</h2>
+      <p class="s-desc" style="margin:1rem auto 0">Solo materiales cotidianos, de bajo costo y sin tóxicos.</p>
+    </div>
+    <div class="insumos-grid">
+      <div class="insumo-g reveal d1"><span class="insumo-emoji">📰</span><h4>Papel Periódico Viejo</h4><p>Obtenido mediante campañas de recolección y donaciones del vecindario escolar.</p></div>
+      <div class="insumo-g reveal d2"><span class="insumo-emoji">🫙</span><h4>Engrudo Natural</h4><p>Adhesivo orgánico de harina de trigo cocida en agua — sin tóxicos ni químicos.</p></div>
+      <div class="insumo-g reveal d3"><span class="insumo-emoji">✏️</span><h4>Minas de Escritura</h4><p>Minas de grafito HB estándar y minas de colores de trazo suave.</p></div>
+      <div class="insumo-g reveal d4"><span class="insumo-emoji">🌾</span><h4>Semillas de Brote Rápido</h4><p>Chía, alpiste, linaza y lenteja del mercado local. Brotan en 3 a 5 días.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCTOS -->
+<section id="productos">
+  <div class="container">
+    <p class="s-label">Lo que ofrecemos</p>
+    <h2 class="s-title">Nuestros productos</h2>
+    <p class="s-desc">Cada lápiz EcoTrazo es una experiencia completa: escribes con él, lo siembras y lo ves crecer.</p>
+    <div class="productos-grid">
+      <div class="prod-g reveal d1"><div class="prod-img-g" style="background:linear-gradient(135deg,rgba(82,183,136,.2),rgba(64,145,108,.12))">✏️<span class="prod-badge-g">S/ 1.50</span></div><div class="prod-body-g"><h3>EcoLápiz Simple</h3><p>Cuerpo rígido de capas compactadas de periódico reciclado con mina central de grafito HB.</p><div class="prod-semilla">🌱 Lenteja o Alpiste (brote en 3–5 días)</div><button class="prod-add liquid-ripple" onclick="addRipple(event,this);agregarCarrito(this,'EcoLápiz Simple',1.50)">🛒 Agregar al carrito</button></div></div>
+      <div class="prod-g reveal d2"><div class="prod-img-g" style="background:linear-gradient(135deg,rgba(180,100,140,.2),rgba(140,60,120,.12))">🖍️<span class="prod-badge-g">S/ 2.00</span></div><div class="prod-body-g"><h3>EcoLápiz de Color</h3><p>Lápiz artesanal ecológico con mina de color escolar, ideal para actividades artísticas.</p><div class="prod-semilla">🌿 Chía o Linaza — fácil cuidado en interiores</div><button class="prod-add liquid-ripple" onclick="addRipple(event,this);agregarCarrito(this,'EcoLápiz de Color',2.00)">🛒 Agregar al carrito</button></div></div>
+      <div class="prod-g reveal d3"><div class="prod-img-g" style="background:linear-gradient(135deg,rgba(200,170,60,.2),rgba(160,130,40,.12))">🪴<span class="prod-badge-g">S/ 4.50</span></div><div class="prod-body-g"><h3>Set "Siembra"</h3><p>3 EcoLápices Simples HB + una mini-maceta biodegradable de cartón de huevo reutilizado.</p><div class="prod-semilla">🥬 Hortalizas aptas para macetas pequeñas</div><button class="prod-add liquid-ripple" onclick="addRipple(event,this);agregarCarrito(this,'Set Siembra',4.50)">🛒 Agregar al carrito</button></div></div>
+      <div class="prod-g reveal d4"><div class="prod-img-g" style="background:linear-gradient(135deg,rgba(60,160,100,.2),rgba(40,130,80,.12))">🎨<span class="prod-badge-g">S/ 10.00</span></div><div class="prod-body-g"><h3>Kit Creativo Eco</h3><p>Estuche de cartón craft con 6 EcoLápices de colores y guía de siembra ilustrada.</p><div class="prod-semilla">🌻 Mix de hortalizas y plantas aromáticas</div><button class="prod-add liquid-ripple" onclick="addRipple(event,this);agregarCarrito(this,'Kit Creativo Eco',10.00)">🛒 Agregar al carrito</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CARRITO FAB -->
+<button id="carrito-fab" onclick="toggleCarrito()">🛒<span class="cb" id="cb">0</span></button>
+<div id="carrito-panel">
+  <div class="ct">🛒 Tu pedido</div>
+  <div id="cItems"><p style="font-size:13px;color:rgba(255,255,255,.35);text-align:center;padding:.8rem 0">Tu carrito está vacío</p></div>
+  <div class="ctotal" id="cTotal" style="display:none"><span>Total</span><span id="cTotalN">S/ 0.00</span></div>
+  <button class="ccomprar" id="cComprar" style="display:none" onclick="confirmarPedido()">✅ Confirmar por WhatsApp</button>
+</div>
+
+<!-- CATÁLOGO -->
+<section id="catalogo">
+  <div class="container">
+    <p class="s-label">Catálogo completo</p>
+    <h2 class="s-title">Todos nuestros productos</h2>
+    <p class="s-desc">Filtra por categoría o consulta el resumen completo con precios.</p>
+    <div style="margin-top:2rem">
+      <div class="filtros-g">
+        <button class="fb active" onclick="filtrar('todos',this)">Todos</button>
+        <button class="fb" onclick="filtrar('lapiz',this)">Lápices</button>
+        <button class="fb" onclick="filtrar('set',this)">Sets & Kits</button>
+        <button class="fb" onclick="filtrar('colectivo',this)">Colectivo</button>
+      </div>
+      <div class="tabla-wrap-g reveal">
+        <table id="tbl">
+          <thead><tr><th>Producto</th><th>Descripción</th><th>Semilla</th><th>Precio</th></tr></thead>
+          <tbody>
+            <tr data-c="lapiz"><td><strong>✏️ EcoLápiz Simple</strong></td><td>Periódico reciclado + mina HB grafito</td><td>Lenteja o Alpiste</td><td><span class="ptag">S/ 1.50</span></td></tr>
+            <tr data-c="lapiz"><td><strong>🖍️ EcoLápiz de Color</strong></td><td>Periódico reciclado + mina de colores</td><td>Chía o Linaza</td><td><span class="ptag">S/ 2.00</span></td></tr>
+            <tr data-c="set"><td><strong>🪴 Set "Siembra"</strong></td><td>3 EcoLápices HB + mini-maceta de cartón</td><td>Hortalizas para maceta</td><td><span class="ptag">S/ 4.50</span></td></tr>
+            <tr data-c="set"><td><strong>🎨 Kit Creativo Eco</strong></td><td>6 EcoLápices de color + guía de siembra</td><td>Mix hortalizas y aromáticas</td><td><span class="ptag">S/ 10.00</span></td></tr>
+            <tr data-c="colectivo"><td><strong>♻️ Lote "Salón Verde"</strong></td><td>20 EcoLápices Simples + asesoría grupal</td><td>Variada</td><td><span class="ptag">S/ 25.00</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROMOCIONES -->
+<section id="promociones">
+  <div class="container">
+    <div style="text-align:center">
+      <p class="s-label">Ofertas especiales</p>
+      <h2 class="s-title" style="margin:0 auto">Promociones activas</h2>
+      <p class="s-desc" style="margin:1rem auto 0">Diseñadas para incentivar el reciclaje y equipar salones completos.</p>
+    </div>
+    <div class="promo-grid">
+      <div class="promo-g reveal-l"><div class="promo-glow"></div><div class="promo-icon">📰➡️✏️</div><h3>Campaña "Trae tu Papel"</h3><p>¿Tienes periódicos viejos en casa? Tráenos 5 ejemplares y accede a precio especial.</p><div class="promo-hl">🎉 EcoLápiz Simple a solo S/ 1.00</div></div>
+      <div class="promo-g reveal-r"><div class="promo-glow"></div><div class="promo-icon">🏫📦</div><h3>Paquete "Salón Verde"</h3><p>Para delegados o docentes. Pedido mínimo de 20 unidades con asesoría de siembra incluida.</p><div class="promo-hl">💚 20 EcoLápices por S/ 25.00</div><div class="countdown"><div class="cd-box"><span class="cd-n" id="cdH">00</span><span class="cd-l">horas</span></div><div class="cd-box"><span class="cd-n" id="cdM">00</span><span class="cd-l">min</span></div><div class="cd-box"><span class="cd-n" id="cdS">00</span><span class="cd-l">seg</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- GALERÍA -->
+<section id="galeria">
+  <div class="container">
+    <div style="text-align:center">
+      <p class="s-label">Nuestro proceso</p>
+      <h2 class="s-title" style="margin:0 auto">Galería EcoTrazo</h2>
+      <p class="s-desc" style="margin:1rem auto 0">Del periódico al lápiz, del lápiz a la planta. Haz clic para ver más.</p>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-item reveal" onclick="openLB('🌱✏️🌱','EcoTrazo en acción','Transformamos periódicos en lápices que luego se siembran y crecen.')"><div class="gal-emoji">🌱✏️🌱</div><div class="gal-lbl" style="color:rgba(255,255,255,.8);font-size:15px">EcoTrazo en acción</div></div>
+      <div class="gal-item reveal d1" onclick="openLB('📰','Recolección de papel','Recibimos donaciones de periódicos viejos del vecindario y las aulas.')"><div class="gal-emoji">📰</div><div class="gal-lbl">Recolección de papel</div></div>
+      <div class="gal-item reveal d2" onclick="openLB('🫙','Preparación de engrudo','Cocemos harina de trigo en agua para hacer un adhesivo natural y sin tóxicos.')"><div class="gal-emoji">🫙</div><div class="gal-lbl">Preparación de engrudo</div></div>
+      <div class="gal-item reveal d3" onclick="openLB('✏️','Lápices terminados','Cada lápiz es enrollado a mano y secado cuidadosamente hasta obtener la firmeza ideal.')"><div class="gal-emoji">✏️</div><div class="gal-lbl">Lápices terminados</div></div>
+      <div class="gal-item reveal d4" onclick="openLB('🌾','Semillas seleccionadas','Elegimos semillas de rápido brote adaptadas al clima de Cañete: chía, alpiste, lenteja.')"><div class="gal-emoji">🌾</div><div class="gal-lbl">Semillas listas</div></div>
+      <div class="gal-item reveal d5" onclick="openLB('🪴','Plantas brotando','En solo 3 a 5 días las semillas brotan. El lápiz terminó su vida útil y empieza otra.')"><div class="gal-emoji">🪴</div><div class="gal-lbl">Plantas brotando</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIGHTBOX -->
+<div id="lb" onclick="closeLB()">
+  <div class="lb-inner" onclick="event.stopPropagation()">
+    <div class="lb-emoji" id="lbEmoji">🌱</div>
+    <h3 style="font-family:'Playfair Display',serif;font-size:22px;color:#fff;margin-bottom:10px" id="lbTitle"></h3>
+    <p style="font-size:14px;color:rgba(255,255,255,.6);line-height:1.75" id="lbDesc"></p>
+    <button style="margin-top:1.4rem;padding:10px 24px;border-radius:12px;border:1px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);backdrop-filter:blur(10px);color:#fff;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif" onclick="closeLB()">Cerrar</button>
+    <button class="lb-close" onclick="closeLB()">✕</button>
+  </div>
+</div>
+
+<!-- CONTACTO -->
+<section id="contacto">
+  <div class="container">
+    <p class="s-label">Ponte en contacto</p>
+    <h2 class="s-title">¿Quieres pedir o donar?</h2>
+    <p class="s-desc">Completa el formulario o escríbenos directamente. También aceptamos donaciones de periódicos.</p>
+    <div class="contacto-grid">
+      <div class="reveal-l">
+        <div style="margin-top:2rem">
+          <div class="c-dato"><div class="c-ico">📍</div><div class="c-text"><strong>Sede</strong><span>Imperial, Cañete — Lima, Perú</span></div></div>
+          <div class="c-dato"><div class="c-ico">📱</div><div class="c-text"><strong>WhatsApp</strong><span>+51 912 345 678</span></div></div>
+          <div class="c-dato"><div class="c-ico">📸</div><div class="c-text"><strong>Instagram / TikTok</strong><span>@ecotrazo_secundaria</span></div></div>
+          <div class="c-dato"><div class="c-ico">♻️</div><div class="c-text"><strong>Donaciones de papel</strong><span>Acepta periódicos y hojas en desuso — son parte de nuestros insumos.</span></div></div>
+        </div>
+      </div>
+      <div class="cf reveal-r">
+        <p class="cf-title">Registra tu pedido</p>
+        <div class="fg-row">
+          <div class="fg"><label>Nombre completo</label><input type="text" id="cNombre" placeholder="Tu nombre o aula"></div>
+          <div class="fg"><label>Teléfono / WhatsApp</label><input type="tel" id="cTel" placeholder="+51 9XX XXX XXX"></div>
+        </div>
+        <div class="fg"><label>Correo electrónico</label><input type="email" id="cEmail" placeholder="tucorreo@gmail.com"></div>
+        <div class="fg"><label>Producto y cantidad</label>
+          <select id="cProd">
+            <option value="">— Selecciona un producto —</option>
+            <option>EcoLápiz Simple — S/ 1.50 c/u</option>
+            <option>EcoLápiz de Color — S/ 2.00 c/u</option>
+            <option>Set "Siembra" — S/ 4.50</option>
+            <option>Kit Creativo Eco — S/ 10.00</option>
+            <option>Lote "Salón Verde" (20 unid.) — S/ 25.00</option>
+            <option>Donación de periódicos</option>
+          </select>
+        </div>
+        <div class="fg"><label>Mensaje</label><textarea id="cMsg" placeholder="Indica cantidad, consultas o si quieres unirte a los talleres..."></textarea></div>
+        <button class="btn-submit liquid-ripple" id="btnSend" onclick="addRipple(event,this);enviarForm()">🌱 Enviar pedido</button>
+        <div class="pbar" id="pbar"></div>
+        <div class="smsg" id="smsg">✅ ¡Pedido recibido! Te contactaremos pronto por WhatsApp.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <h3>🌱 EcoTrazo</h3>
+      <p>"Escribe el presente, siembra el futuro"</p>
+      <p style="margin-top:10px">Emprendimiento escolar sostenible nacido en el nivel secundaria de Cañete, dedicado a transformar residuos en herramientas de aprendizaje.</p>
+      <div class="slinks"><a href="#" class="slink">📸 Instagram</a><a href="#" class="slink">🎵 TikTok</a></div>
+    </div>
+    <div class="footer-col">
+      <h4>Menú</h4>
+      <a href="#inicio">Inicio</a><a href="#nosotros">Nosotros</a><a href="#productos">Productos</a>
+      <a href="#catalogo">Catálogo</a><a href="#promociones">Promociones</a><a href="#contacto">Contacto</a>
+    </div>
+    <div class="footer-col">
+      <h4>Contacto</h4>
+      <p>📍 Imperial, Cañete — Lima, Perú</p>
+      <p>📱 +51 912 345 678</p>
+      <p>📸 @ecotrazo_secundaria</p>
+      <p style="margin-top:10px;font-size:12px;color:rgba(255,255,255,.2)">♻️ Aceptamos donaciones de periódicos</p>
+    </div>
+  </div>
+  <div class="footer-btm">
+    <span>© 2026 EcoTrazo. Todos los derechos reservados.</span>
+    <span>Hecho con 💚 por estudiantes de secundaria — Imperial, Cañete</span>
+  </div>
+</footer>
+
+<button class="back-top" id="backTop" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ── LOADER ──────────────────────────────────────────────────────────────────
+const ldFill=document.getElementById('ldFill'),ldr=document.getElementById('loader');
+let lp=0;const liv=setInterval(()=>{lp+=Math.random()*15+3;if(lp>=100){lp=100;clearInterval(liv);setTimeout(()=>ldr.classList.add('out'),400);}ldFill.style.width=lp+'%';},70);
+
+// ── CURSOR ──────────────────────────────────────────────────────────────────
+// Cursor personalizado deshabilitado - usar cursor por defecto del navegador
+
+// ── LIQUID RIPPLE ────────────────────────────────────────────────────────────
+function addRipple(e,el){
+  const r=el.getBoundingClientRect(),rEl=document.createElement('div');
+  rEl.className='ripple-el';
+  const size=Math.max(r.width,r.height)*2;
+  rEl.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-r.left-size/2}px;top:${e.clientY-r.top-size/2}px`;
+  el.appendChild(rEl);setTimeout(()=>rEl.remove(),900);
+}
+
+// ── BACKGROUND WebGL SCENE ────────────────────────────────────────────────────
+(function initBG(){
+  const canvas=document.getElementById('bg-canvas');
+  const gl=canvas.getContext('webgl')||canvas.getContext('experimental-webgl');
+  if(!gl){canvas.style.background='radial-gradient(ellipse at 20% 30%,#0d2b1a 0%,#0a1628 60%,#050e1a 100%)';return;}
+  function resize(){canvas.width=innerWidth;canvas.height=innerHeight;gl.viewport(0,0,canvas.width,canvas.height);}
+  resize();window.addEventListener('resize',resize);
+  const vSrc=`attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`;
+  const fSrc=`
+  precision highp float;
+  varying vec2 v;
+  uniform float t;
+  uniform vec2 res;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+    vec2 uv=v;
+    vec2 p=uv*3.;
+    float n=noise(p+t*.08)*noise(p*.5-t*.05)*.8;
+    float n2=noise(p*2.+t*.12+42.)*.4;
+    vec3 c1=vec3(0.04,0.11,0.07);
+    vec3 c2=vec3(0.06,0.17,0.1);
+    vec3 c3=vec3(0.02,0.08,0.16);
+    vec3 col=mix(c1,c2,n+n2);
+    col=mix(col,c3,smoothstep(.4,.9,uv.y+n*.3));
+    float glow=smoothstep(.6,.0,length(uv-vec2(.25,.35)))*0.18;
+    col+=vec3(0.1,0.4,0.25)*glow;
+    float glow2=smoothstep(.5,.0,length(uv-vec2(.75,.65)))*0.1;
+    col+=vec3(0.05,0.2,0.35)*glow2;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function mkShader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mkShader(gl.VERTEX_SHADER,vSrc));
+  gl.attachShader(prog,mkShader(gl.FRAGMENT_SHADER,fSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const aLoc=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(aLoc);gl.vertexAttribPointer(aLoc,2,gl.FLOAT,false,0,0);
+  const tLoc=gl.getUniformLocation(prog,'t');
+  const rLoc=gl.getUniformLocation(prog,'res');
+  let start=0;
+  function frame(ts){if(!start)start=ts;const t=(ts-start)/1000;gl.uniform1f(tLoc,t);gl.uniform2f(rLoc,canvas.width,canvas.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);requestAnimationFrame(frame);}
+  requestAnimationFrame(frame);
+})();
+
+// ── TYPING TEXT ──────────────────────────────────────────────────────────────
+const words=['nacen','crecen','germinan','florecen','renacen'];
+let wi=0,ci=0,del=false;
+const tyEl=document.getElementById('typer');
+function type(){const w=words[wi];if(!del){ci++;tyEl.textContent=w.slice(0,ci);if(ci===w.length){del=true;setTimeout(type,1800);return;}}else{ci--;tyEl.textContent=w.slice(0,ci);if(ci===0){del=false;wi=(wi+1)%words.length;}}setTimeout(type,del?55:100);}
+setTimeout(type,1200);
+
+// ── HERO STAT CARDS ──────────────────────────────────────────────────────────
+setTimeout(()=>document.querySelectorAll('.stat-glass').forEach(c=>c.classList.add('in')),900);
+
+// ── SCROLL REVEAL ────────────────────────────────────────────────────────────
+const ro=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target);}}),{threshold:.1});
+document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el=>ro.observe(el));
+
+// ── COUNTERS ─────────────────────────────────────────────────────────────────
+const co=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){const el=e.target,tgt=+el.dataset.t;let c=0,step=tgt/55;const iv=setInterval(()=>{c=Math.min(c+step,tgt);el.textContent=Math.floor(c);if(c>=tgt)clearInterval(iv);},22);co.unobserve(el);}}),{threshold:.5});
+document.querySelectorAll('.counter').forEach(el=>co.observe(el));
+
+// ── HEADER ────────────────────────────────────────────────────────────────────
+const hdr=document.getElementById('hdr'),bt=document.getElementById('backTop');
+const navAs=document.querySelectorAll('nav a'),sects=document.querySelectorAll('section[id],.hero[id]');
+window.addEventListener('scroll',()=>{
+  if(scrollY>60)hdr.classList.add('compact');else hdr.classList.remove('compact');
+  bt.classList.toggle('show',scrollY>400);
+  let cur2='';sects.forEach(s=>{if(scrollY>=s.offsetTop-130)cur2=s.id;});
+  navAs.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur2));
+});
+
+// ── MOBILE NAV ────────────────────────────────────────────────────────────────
+function toggleNav(){document.getElementById('hbg').classList.toggle('open');document.getElementById('mnav').classList.toggle('open');}
+
+// ── TABLE FILTER ──────────────────────────────────────────────────────────────
+function filtrar(cat,btn){
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  document.querySelectorAll('#tbl tbody tr').forEach(tr=>{
+    const show=cat==='todos'||tr.dataset.c===cat;tr.style.display=show?'':'none';
+    if(show){tr.style.animation='none';tr.offsetHeight;tr.style.animation='fadeRowIn .35s ease';}
+  });
+}
+
+// ── CARRITO ────────────────────────────────────────────────────────────────────
+let cart=[],cartOpen=false;
+function agregarCarrito(btn,name,price){
+  const ex=cart.find(i=>i.name===name);if(ex)ex.qty++;else cart.push({name,price,qty:1});
+  btn.textContent='✅ Agregado!';btn.classList.add('added');
+  setTimeout(()=>{btn.textContent='🛒 Agregar al carrito';btn.classList.remove('added');},1500);
+  renderCart();showToast('🛒 '+name+' agregado');
+}
+function renderCart(){
+  const badge=document.getElementById('cb');const tot=cart.reduce((s,i)=>s+i.price*i.qty,0);const cnt=cart.reduce((s,i)=>s+i.qty,0);
+  badge.textContent=cnt;badge.classList.toggle('show',cnt>0);
+  const container=document.getElementById('cItems');
+  container.innerHTML=cart.length?cart.map((i,idx)=>`<div class="ci"><span>${i.name} x${i.qty}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-weight:700;color:#fff">S/${(i.price*i.qty).toFixed(2)}</span><button class="crm" onclick="rmCart(${idx})">✕</button></div></div>`).join(''):'<p style="font-size:13px;color:rgba(255,255,255,.3);text-align:center;padding:.8rem 0">Tu carrito está vacío</p>';
+  document.getElementById('cTotal').style.display=cart.length?'flex':'none';
+  document.getElementById('cComprar').style.display=cart.length?'block':'none';
+  document.getElementById('cTotalN').textContent='S/ '+tot.toFixed(2);
+}
+function rmCart(i){cart.splice(i,1);renderCart();}
+function toggleCarrito(){cartOpen=!cartOpen;document.getElementById('carrito-panel').classList.toggle('open',cartOpen);}
+function confirmarPedido(){const items=cart.map(i=>`${i.name} x${i.qty}`).join(', ');const tot=cart.reduce((s,i)=>s+i.price*i.qty,0).toFixed(2);window.open(`https://wa.me/51912345678?text=${encodeURIComponent('Hola EcoTrazo! Mi pedido:\n'+items+'\nTotal: S/'+tot)}`);}
+document.addEventListener('click',e=>{if(!e.target.closest('#carrito-panel')&&!e.target.closest('#carrito-fab')&&cartOpen){cartOpen=false;document.getElementById('carrito-panel').classList.remove('open');}});
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── LIGHTBOX ──────────────────────────────────────────────────────────────────
+function openLB(em,ti,de){document.getElementById('lbEmoji').textContent=em;document.getElementById('lbTitle').textContent=ti;document.getElementById('lbDesc').textContent=de;document.getElementById('lb').classList.add('open');document.body.style.overflow='hidden';}
+function closeLB(){document.getElementById('lb').classList.remove('open');document.body.style.overflow='';}
+
+// ── COUNTDOWN ─────────────────────────────────────────────────────────────────
+function tick(){const e=new Date();e.setHours(23,59,59,0);const d=e-new Date();document.getElementById('cdH').textContent=String(Math.floor(d/3600000)).padStart(2,'0');document.getElementById('cdM').textContent=String(Math.floor((d%3600000)/60000)).padStart(2,'0');document.getElementById('cdS').textContent=String(Math.floor((d%60000)/1000)).padStart(2,'0');}
+setInterval(tick,1000);tick();
+
+// ── FORM ──────────────────────────────────────────────────────────────────────
+function enviarForm(){
+  const n=document.getElementById('cNombre').value.trim(),tel=document.getElementById('cTel').value.trim(),p=document.getElementById('cProd').value;
+  if(!n||!tel||!p){showToast('⚠️ Completa los campos requeridos');return;}
+  const btn=document.getElementById('btnSend'),bar=document.getElementById('pbar');
+  btn.textContent='⏳ Enviando...';btn.classList.add('sending');btn.disabled=true;
+  let pv=0;const iv=setInterval(()=>{pv+=3.5;bar.style.width=pv+'%';if(pv>=100){clearInterval(iv);btn.textContent='✅ ¡Enviado!';btn.classList.remove('sending');btn.classList.add('sent');document.getElementById('smsg').style.display='block';['cNombre','cTel','cEmail','cProd','cMsg'].forEach(id=>document.getElementById(id).value='');setTimeout(()=>{btn.textContent='🌱 Enviar pedido';btn.disabled=false;btn.classList.remove('sent');document.getElementById('smsg').style.display='none';bar.style.width='0';},4500);}},40);}
+
+// ── TILT EFFECT EN CARDS GLASS ────────────────────────────────────────────────
+document.querySelectorAll('.prod-g,.insumo-g,.stat-glass,.stat-item-glass').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform=`translateY(-8px) rotateX(${-y*8}deg) rotateY(${x*8}deg)`;
+    const shine=card.querySelector('::before');card.style.setProperty('--shine-x',((e.clientX-r.left)/r.width*100)+'%');card.style.setProperty('--shine-y',((e.clientY-r.top)/r.height*100)+'%');
+  });
+  card.addEventListener('mouseleave',()=>{card.style.transform='';});
+  card.style.transformStyle='preserve-3d';card.style.transition='transform .4s cubic-bezier(.22,1,.36,1)';
+  card.style.willChange='transform';
+});
+
+// ── GLASS SPECULAR FOLLOW MOUSE ───────────────────────────────────────────────
+document.querySelectorAll('.glass,.glass-card,.glass-strong,.prod-g,.promo-g,.cf,.stat-glass').forEach(el=>{
+  el.addEventListener('mousemove',e=>{
+    const r=el.getBoundingClientRect();
+    const px=((e.clientX-r.left)/r.width*100).toFixed(1);
+    const py=((e.clientY-r.top)/r.height*100).toFixed(1);
+    el.style.setProperty('--mx',px+'%');el.style.setProperty('--my',py+'%');
+    const dist=Math.sqrt(Math.pow(e.clientX-r.left-r.width/2,2)+Math.pow(e.clientY-r.top-r.height/2,2));
+    const maxDist=Math.sqrt(r.width*r.width+r.height*r.height)/2;
+    const intensity=1-dist/maxDist;
+    el.style.boxShadow=`inset 0 1px rgba(255,255,255,${.15+intensity*.15}),inset 0 -1px rgba(0,0,0,.15),0 ${8+intensity*12}px ${32+intensity*20}px rgba(0,0,0,${.3+intensity*.1})`;
+  });
+  el.addEventListener('mouseleave',()=>{el.style.boxShadow='';});
+});
+
+// ── FADEROW KEYFRAME ──────────────────────────────────────────────────────────
+const st=document.createElement('style');st.textContent='@keyframes fadeRowIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}';document.head.appendChild(st);
+</script>
+</body>
+</html>
+
